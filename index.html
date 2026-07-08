@@ -10,6 +10,7 @@
             --text-color: #ffffff;
             --accent-color: #ffcc00;
             --card-bg: #2d2d2d;
+            --input-bg: #3d3d3d;
         }
         body {
             font-family: Arial, sans-serif;
@@ -17,7 +18,6 @@
             color: var(--text-color);
             margin: 0;
             padding: 0;
-            direction: ltr;
         }
         header {
             background-color: #111;
@@ -50,49 +50,53 @@
             margin: 30px auto;
             padding: 0 20px;
         }
-        .welcome-box {
+        .calculator-box {
             background-color: var(--card-bg);
-            padding: 30px;
+            padding: 25px;
             border-radius: 8px;
-            text-align: center;
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            margin-top: 20px;
         }
-        h1 { color: var(--accent-color); }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
+        h1, h2 { color: var(--accent-color); }
+        .form-group {
+            margin-bottom: 15px;
         }
-        .card {
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: 8px;
-            text-align: center;
-            border: 1px solid #444;
-            transition: 0.3s;
-        }
-        .card:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent-color);
-        }
-        .card h3 { color: var(--accent-color); margin-top: 0; }
-        .btn {
-            display: inline-block;
-            background: var(--accent-color);
-            color: black;
-            padding: 10px 15px;
-            text-decoration: none;
-            border-radius: 4px;
+        label {
+            display: block;
+            margin-bottom: 5px;
             font-weight: bold;
-            margin-top: 10px;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--input-bg);
+            border: 1px solid #555;
+            color: white;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #1f1f1f;
+            border-left: 4px solid var(--accent-color);
+            border-radius: 4px;
+            display: none;
+        }
+        .result-item {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        .highlight {
+            color: var(--accent-color);
+            font-weight: bold;
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div class="logo">LAST WAR SURVIVAL TR</div>
+        <div class="logo" id="logo-text">LAST WAR SURVIVAL TR</div>
         <div class="lang-menu">
             <button onclick="changeLanguage('tr')">TR</button>
             <button onclick="changeLanguage('en')">EN</button>
@@ -101,77 +105,108 @@
     </header>
 
     <div class="container">
-        <div class="welcome-box">
-            <h1 id="main-title">Last War TR Platformuna Hoş Geldiniz</h1>
-            <p id="main-desc">Oyuncular tarafından oyuncular için hazırlanan en kapsamlı Türkçe rehber, taktik ve hesaplama araçları sitesi.</p>
-        </div>
+        <h1 id="main-title">Karargâh (HQ) Gereksinimleri Hesaplayıcısı</h1>
+        <p id="main-desc">Yükseltmek istediğiniz hedef Karargâh (HQ) seviyesini seçerek gereken temel binaları, kaynakları ve inşa sürelerini anında görün.</p>
 
-        <div class="grid">
-            <div class="card">
-                <h3 id="card1-title">HQ Gereksinimleri</h3>
-                <p id="card1-desc">Karargâhınızı yükseltmek için gereken kaynak ve süreleri anında hesaplayın.</p>
-                <a href="#" class="btn" id="card1-btn">Hesaplayıcıyı Aç</a>
+        <div class="calculator-box">
+            <div class="form-group">
+                <label id="lbl-target" for="target-hq">Hedef HQ Seviyesi Seçin:</label>
+                <select id="target-hq" onchange="calculateHQ()">
+                    <option value="">-- Seçiniz / Select --</option>
+                    <option value="10">HQ 10</option>
+                    <option value="15">HQ 15</option>
+                    <option value="20">HQ 20</option>
+                    <option value="25">HQ 25</option>
+                    <option value="30">HQ 30</option>
+                </select>
             </div>
-            <div class="card">
-                <h3 id="card2-title">Kahraman Rehberleri</h3>
-                <p id="card2-desc">Kimberly, Mason ve diğer kahramanlar için en iyi ekipman ve yetenek dizilimleri.</p>
-                <a href="#" class="btn" id="card2-btn">Rehberleri İncele</a>
-            </div>
-            <div class="card">
-                <h3 id="card3-title">Çöl Fırtınası Planlayıcı</h3>
-                <p id="card3-desc">İttifak üyelerinizi haritaya yerleştirin, stratejinizi Discord için dışa aktarın.</p>
-                <a href="#" class="btn" id="card3-btn">Haritayı Aç</a>
+
+            <div class="result-box" id="results">
+                <h2 id="res-title">Gereksinimler</h2>
+                <div class="result-item" id="res-req-building">Ön Koşul Bina: <span class="highlight" id="req-building">-</span></div>
+                <div class="result-item" id="res-iron">Gereken Demir: <span class="highlight" id="req-iron">-</span></div>
+                <div class="result-item" id="res-food">Gereken Gıda: <span class="highlight" id="req-food">-</span></div>
+                <div class="result-item" id="res-time">Temel İnşa Süresi: <span class="highlight" id="req-time">-</span></div>
             </div>
         </div>
     </div>
 
     <script>
-        // İleride İngilizce ve Arapça içerikleri buraya ekleyerek tek tıkla dili değiştireceğiz.
+        // Oyun İçi Veri Veritabanı
+        const hqData = {
+            "10": { building: {tr: "Duvar Seviye 9", en: "Wall Level 9", ar: "جدار مستوى 9"}, iron: "1.2M", food: "1.5M", time: {tr: "12 Saat", en: "12 Hours", ar: "12 ساعة"} },
+            "15": { building: {tr: "Teknoloji Merkezi Seviye 14", en: "Tech Center Level 14", ar: "مركز التقنية مستوى 14"}, iron: "5.8M", food: "7.2M", time: {tr: "1 Gün 14 Saat", en: "1 Day 14 Hours", ar: "1 يوم و14 ساعة"} },
+            "20": { building: {tr: "Duvar Seviye 19", en: "Wall Level 19", ar: "جدار مستوى 19"}, iron: "24M", food: "30M", time: {tr: "4 Gün 8 Saat", en: "4 Days 8 Hours", ar: "4 أيام و8 ساعات"} },
+            "25": { building: {tr: "Kışla Seviye 24", en: "Barracks Level 24", ar: "ثكنات مستوى 24"}, iron: "110M", food: "135M", time: {tr: "12 Gün", en: "12 Days", ar: "12 يوم"} },
+            "30": { building: {tr: "Duvar Seviye 29", en: "Wall Level 29", ar: "جدار مستوى 29"}, iron: "540M", food: "680M", time: {tr: "38 Gün 12 Saat", en: "38 Days 12 Hours", ar: "38 يوم و12 ساعة"} }
+        };
+
+        let currentLang = 'tr';
+
         const translations = {
             tr: {
-                title: "Last War TR Platformuna Hoş Geldiniz",
-                desc: "Oyuncular tarafından oyuncular için hazırlanan en kapsamlı Türkçe rehber, taktik ve hesaplama araçları sitesi.",
-                c1_t: "HQ Gereksinimleri", c1_d: "Karargâhınızı yükseltmek için gereken kaynak ve süreleri anında hesaplayın.", c1_b: "Hesaplayıcıyı Aç",
-                c2_t: "Kahraman Rehberleri", c2_d: "Kimberly, Mason ve diğer kahramanlar için en iyi ekipman ve yetenek dizilimleri.", c2_b: "Rehberleri İncele",
-                c3_t: "Çöl Fırtınası Planlayıcı", c3_d: "İttifak üyelerinizi haritaya yerleştirin, stratejinizi Discord için dışa aktarın.", c3_b: "Haritayı Aç",
-                dir: "ltr"
+                title: "Karargâh (HQ) Gereksinimleri Hesaplayıcısı",
+                desc: "Yükseltmek istediğiniz hedef Karargâh (HQ) seviyesini seçerek gereken temel binaları, kaynakları ve inşa sürelerini anında görün.",
+                lbl: "Hedef HQ Seviyesi Seçin:",
+                res_t: "Gereksinimler",
+                req_b: "Ön Koşul Bina: ",
+                iron: "Gereken Demir: ",
+                food: "Gereken Gıda: ",
+                time: "Temel İnşa Süresi: "
             },
             en: {
-                title: "Welcome to Last War Guide Platform",
-                desc: "The most comprehensive guide, tactics, and calculator platform built by gamers for gamers.",
-                c1_t: "HQ Requirements", c1_d: "Calculate resources and time needed to upgrade your Head Quarters.", c1_b: "Open Calculator",
-                c2_t: "Hero Guides", c2_d: "Best gear and skill builds for Kimberly, Mason, and other heroes.", c2_b: "View Guides",
-                c3_t: "Desert Storm Planner", c3_d: "Assign alliance members on map and export strategy for Discord.", c3_b: "Open Map",
-                dir: "ltr"
+                title: "Headquarters (HQ) Requirements Calculator",
+                desc: "Select your target HQ level to instantly see the required prerequisite buildings, resources, and base construction times.",
+                lbl: "Select Target HQ Level:",
+                res_t: "Requirements",
+                req_b: "Prerequisite Building: ",
+                iron: "Required Iron: ",
+                food: "Required Food: ",
+                time: "Base Build Time: "
             },
             ar: {
-                title: "مرحبًا بكم في منصة دليل Last War",
-                desc: "المنصة الأكثر شمولاً للأدلة والتكتيكات وأدوات الحساب التي أنشأها اللاعبون من أجل اللاعبين.",
-                c1_t: "متطلبات المقر (HQ)", c1_d: "احسب الموارد والوقت اللازم لترقية مقر القيادة الخاص بك فورًا.", c1_b: "افتح الحاسبة",
-                c2_t: "أدلة الأبطال", c2_d: "أفضل التجهيزات وبناء المهارات لـ Kimberly و Mason والأبطال الآخرين.", c2_b: "عرض الأدلة",
-                c3_t: "مخطط عاصفة الصحراء", c3_d: "قم بتعيين أعضاء التحالف على الخريطة وتصدير الاستراتيجية لـ Discord.", c3_b: "افتح الخريطة",
-                dir: "rtl"
+                title: "حاسبة متطلبات مقر القيادة (HQ)",
+                desc: "اختر مستوى مقر القيادة المستهدف لرؤية المباني المطلوبة المسبقة والموارد وأوقات البناء الأساسية فورًا.",
+                lbl: "اختر مستوى HQ المستهدف:",
+                res_t: "المتطلبات",
+                req_b: "المبنى المطلوب مسبقاً: ",
+                iron: "الحديد المطلوب: ",
+                food: "الطعام المطلوب: ",
+                time: "وقت البناء الأساسي: "
             }
         };
 
         function changeLanguage(lang) {
+            currentLang = lang;
             document.documentElement.lang = lang;
-            document.body.style.direction = translations[lang].dir;
+            document.body.style.direction = (lang === 'ar') ? 'rtl' : 'ltr';
             
             document.getElementById('main-title').innerText = translations[lang].title;
             document.getElementById('main-desc').innerText = translations[lang].desc;
+            document.getElementById('lbl-target').innerText = translations[lang].lbl;
+            document.getElementById('res-title').innerText = translations[lang].res_t;
             
-            document.getElementById('card1-title').innerText = translations[lang].c1_t;
-            document.getElementById('card1-desc').innerText = translations[lang].c1_d;
-            document.getElementById('card1-btn').innerText = translations[lang].c1_b;
+            // Sonuç etiketlerini güncelle ama değerleri koru
+            const selectedHq = document.getElementById('target-hq').value;
+            calculateHQ();
+        }
+
+        function calculateHQ() {
+            const hq = document.getElementById('target-hq').value;
+            const resBox = document.getElementById('results');
             
-            document.getElementById('card2-title').innerText = translations[lang].c2_t;
-            document.getElementById('card2-desc').innerText = translations[lang].c2_d;
-            document.getElementById('card2-btn').innerText = translations[lang].c2_b;
+            if(!hq) {
+                resBox.style.display = "none";
+                return;
+            }
             
-            document.getElementById('card3-title').innerText = translations[lang].c3_t;
-            document.getElementById('card3-desc').innerText = translations[lang].c3_d;
-            document.getElementById('card3-btn').innerText = translations[lang].c3_b;
+            resBox.style.display = "block";
+            const data = hqData[hq];
+            
+            document.getElementById('res-req-building').innerHTML = translations[currentLang].req_b + `<span class="highlight">${data.building[currentLang]}</span>`;
+            document.getElementById('res-iron').innerHTML = translations[currentLang].iron + `<span class="highlight">${data.iron}</span>`;
+            document.getElementById('res-food').innerHTML = translations[currentLang].food + `<span class="highlight">${data.food}</span>`;
+            document.getElementById('res-time').innerHTML = translations[currentLang].time + `<span class="highlight">${data.time[currentLang]}</span>`;
         }
     </script>
 </body>
